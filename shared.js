@@ -1,11 +1,36 @@
-// Shared helpers used by both the popup and the background service worker.
+// Helpers used by the popup.
 import { FUN_FACTS } from "./facts.js";
 
-export function pickFactExcluding(last) {
-  if (FUN_FACTS.length <= 1) return FUN_FACTS[0];
+export const LENGTH_STEPS = [
+  { label: "Very short", max: 60 },
+  { label: "Short", max: 100 },
+  { label: "Medium", max: 150 },
+  { label: "Long", max: 200 },
+  { label: "Very long", max: Infinity },
+];
+
+const DEFAULT_SETTINGS = { lengthOn: false, lengthStep: 2 };
+
+export function loadSettings() {
+  return chrome.storage.local.get(DEFAULT_SETTINGS);
+}
+
+export function saveSettings(settings) {
+  return chrome.storage.local.set(settings);
+}
+
+function lengthStepOf(fact) {
+  return LENGTH_STEPS.findIndex(({ max }) => fact.length <= max);
+}
+
+export function pickFact({ lengthOn, lengthStep }, last) {
+  const facts = lengthOn
+    ? FUN_FACTS.filter((fact) => lengthStepOf(fact) === lengthStep)
+    : FUN_FACTS;
+  if (facts.length <= 1) return facts[0];
   let next;
   do {
-    next = FUN_FACTS[Math.floor(Math.random() * FUN_FACTS.length)];
+    next = facts[Math.floor(Math.random() * facts.length)];
   } while (next === last);
   return next;
 }
@@ -56,7 +81,7 @@ export async function insertAtCursorInActiveTab(text) {
   }
 }
 
-// Writes `text` to the clipboard from a document context (popup or offscreen),
+// Writes `text` to the clipboard,
 // falling back to a hidden textarea + execCommand when the async API is blocked.
 export async function writeClipboardText(text) {
   try {
