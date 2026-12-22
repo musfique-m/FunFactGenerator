@@ -33,6 +33,8 @@ const topicEls = TOPICS.map((topic) => {
 
 const settings = await loadSettings();
 let currentFact = null;
+let insertedFact = null;
+let delivering = false;
 
 function renderSettings() {
   const { label } = LENGTH_STEPS[settings.lengthStep];
@@ -61,7 +63,8 @@ async function showAndDeliver() {
   statusEl.classList.remove("error");
   statusEl.textContent = "Working…";
 
-  if (await insertAtCursorInActiveTab(currentFact)) {
+  if (await insertAtCursorInActiveTab(currentFact, insertedFact)) {
+    insertedFact = currentFact;
     statusEl.textContent = "✓ Inserted at cursor!";
     hintEl.textContent = "Dropped into the focused text field.";
     return;
@@ -77,12 +80,22 @@ async function showAndDeliver() {
   }
 }
 
+async function deliverOnce() {
+  if (delivering) return;
+  delivering = true;
+  try {
+    await showAndDeliver();
+  } finally {
+    delivering = false;
+  }
+}
+
 rerollBtn.addEventListener("click", () => {
   rerollBtn.classList.remove("rolling");
   // Force reflow so the CSS animation restarts on every click.
   void rerollBtn.offsetWidth;
   rerollBtn.classList.add("rolling");
-  showAndDeliver();
+  deliverOnce();
 });
 
 topicAnyEl.addEventListener("change", () => {
@@ -104,4 +117,4 @@ lengthStepEl.addEventListener("input", () => {
 });
 
 renderSettings();
-showAndDeliver();
+deliverOnce();

@@ -7,7 +7,7 @@ A tiny Chromium (Chrome / Edge / Brave / Opera, Manifest V3) extension that drop
 - **One-click insert** — click the toolbar icon to insert a random fact at the caret in the focused `<input>`, `<textarea>`, or `contenteditable` element.
 - **Keyboard shortcut** — press `Alt+Shift+Y` (Windows/Linux) or `⌥⇧Y` / `Option+Shift+Y` (macOS) to open the popup and insert a fact.
 - **Clipboard fallback** — if nothing is focused (or the page blocks scripting), the fact is copied so you can paste it with `⌘V` / `Ctrl+V`.
-- **Reroll** — 🎲 button in the popup to grab a different fact.
+- **Reroll** — 🎲 button in the popup to swap the fact for a different one. If you have typed after the fact or changed it, your text stays and the new fact is added at the cursor.
 - **Topics** — a list in the popup limits facts to one or more of nine topics. It starts on "Any topic".
 - **Fact length** — a slider in the popup limits facts to one of five lengths, from "Very short" (up to 60 characters) to "Very long" (over 200). It is off by default.
 - **No network, no tracking** — facts are bundled locally in [facts.js](facts.js).

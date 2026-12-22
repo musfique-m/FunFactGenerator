@@ -60,9 +60,10 @@ export function pickFact(settings, last) {
 }
 
 // Runs in the active tab. Inserts `text` at the caret of the focused
-// input/textarea/contenteditable and returns true on success.
+// input/textarea/contenteditable, replacing `previous` if it is still right
+// before the caret, and returns true on success.
 // Must be self-contained — it's serialized by chrome.scripting.executeScript.
-export function insertIntoFocusedField(text) {
+export function insertIntoFocusedField(text, previous) {
   function deepActive(root) {
     let el = root.activeElement;
     while (el && el.shadowRoot && el.shadowRoot.activeElement) {
@@ -70,12 +71,18 @@ export function insertIntoFocusedField(text) {
     }
     return el;
   }
+  function endsWithPrevious(before) {
+    // Rich text fields store some spaces as non-breaking ones.
+    const plain = (s) => s.replaceAll("\u00a0", " ");
+    return Boolean(previous) && plain(before).endsWith(plain(previous));
+  }
   const el = deepActive(document);
   if (!el) return false;
   const tag = el.tagName;
   if (tag === "INPUT" || tag === "TEXTAREA") {
-    const start = el.selectionStart ?? el.value.length;
+    let start = el.selectionStart ?? el.value.length;
     const end = el.selectionEnd ?? el.value.length;
+    if (start === end && endsWithPrevious(el.value.slice(0, start))) start -= previous.length;
     el.value = el.value.slice(0, start) + text + el.value.slice(end);
     const pos = start + text.length;
     try { el.setSelectionRange(pos, pos); } catch (_) {}
@@ -85,18 +92,27 @@ export function insertIntoFocusedField(text) {
   }
   if (el.isContentEditable) {
     el.focus();
+    const selection = document.getSelection();
+    const { anchorNode: node, anchorOffset: end } = selection;
+    if (
+      selection.isCollapsed &&
+      node?.nodeType === Node.TEXT_NODE &&
+      endsWithPrevious(node.data.slice(0, end))
+    ) {
+      selection.setBaseAndExtent(node, end - previous.length, node, end);
+    }
     return document.execCommand("insertText", false, text);
   }
   return false;
 }
 
-export async function insertAtCursorInActiveTab(text) {
+export async function insertAtCursorInActiveTab(text, previous) {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab || tab.id == null) return false;
     const results = await chrome.scripting.executeScript({
       target: { tabId: tab.id },
-      args: [text],
+      args: [text, previous],
       func: insertIntoFocusedField,
     });
     return Boolean(results && results[0] && results[0].result);
