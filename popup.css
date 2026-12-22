@@ -91,6 +91,23 @@ body {
   gap: 6px;
 }
 
+.setting details {
+  grid-column: 1 / -1;
+}
+
+.setting details label {
+  margin-top: 6px;
+}
+
+.setting summary {
+  cursor: pointer;
+}
+
+#topics-label {
+  float: right;
+  color: #888;
+}
+
 .setting input[type="checkbox"] {
   margin: 0;
 }
@@ -106,5 +123,11 @@ body {
 }
 
 #length-label {
+  color: #888;
+}
+
+#length-note {
+  grid-column: 1 / -1;
+  font-size: 11px;
   color: #888;
 }

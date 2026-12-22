@@ -1,5 +1,19 @@
 // Helpers used by the popup.
-import { FUN_FACTS } from "./facts.js";
+import { FACTS_BY_TOPIC } from "./facts.js";
+
+const MIN_CHOICES = 10;
+
+const allFacts = [];
+const factsByTopic = Object.fromEntries(Object.keys(FACTS_BY_TOPIC).map((topic) => [topic, []]));
+for (const [mainTopic, entries] of Object.entries(FACTS_BY_TOPIC)) {
+  for (const entry of entries) {
+    const [fact, ...otherTopics] = [entry].flat();
+    allFacts.push(fact);
+    for (const topic of [mainTopic, ...otherTopics]) (factsByTopic[topic] ??= []).push(fact);
+  }
+}
+
+export const TOPICS = Object.keys(factsByTopic).filter((topic) => factsByTopic[topic].length);
 
 export const LENGTH_STEPS = [
   { label: "Very short", max: 60 },
@@ -9,30 +23,40 @@ export const LENGTH_STEPS = [
   { label: "Very long", max: Infinity },
 ];
 
-const DEFAULT_SETTINGS = { lengthOn: false, lengthStep: 2 };
+const DEFAULT_SETTINGS = { topics: [], lengthOn: false, lengthStep: 2 };
 
-export function loadSettings() {
-  return chrome.storage.local.get(DEFAULT_SETTINGS);
+export async function loadSettings() {
+  const settings = await chrome.storage.local.get(DEFAULT_SETTINGS);
+  settings.topics = settings.topics.filter((topic) => TOPICS.includes(topic));
+  return settings;
 }
 
 export function saveSettings(settings) {
   return chrome.storage.local.set(settings);
 }
 
-function lengthStepOf(fact) {
-  return LENGTH_STEPS.findIndex(({ max }) => fact.length <= max);
+export function matchingFacts({ topics, lengthOn, lengthStep }) {
+  const facts = topics.length
+    ? [...new Set(topics.flatMap((topic) => factsByTopic[topic]))]
+    : allFacts;
+  if (!lengthOn) return { facts, widened: false };
+
+  const min = lengthStep === 0 ? 0 : LENGTH_STEPS[lengthStep - 1].max + 1;
+  const { max } = LENGTH_STEPS[lengthStep];
+  const distance = (fact) => Math.max(min - fact.length, fact.length - max, 0);
+  const exact = facts.filter((fact) => distance(fact) === 0);
+  if (exact.length >= MIN_CHOICES || exact.length === facts.length) {
+    return { facts: exact, widened: false };
+  }
+  const closest = facts.toSorted((a, b) => distance(a) - distance(b)).slice(0, MIN_CHOICES);
+  return { facts: closest, widened: true };
 }
 
-export function pickFact({ lengthOn, lengthStep }, last) {
-  const facts = lengthOn
-    ? FUN_FACTS.filter((fact) => lengthStepOf(fact) === lengthStep)
-    : FUN_FACTS;
-  if (facts.length <= 1) return facts[0];
-  let next;
-  do {
-    next = facts[Math.floor(Math.random() * facts.length)];
-  } while (next === last);
-  return next;
+export function pickFact(settings, last) {
+  const { facts } = matchingFacts(settings);
+  const others = facts.filter((fact) => fact !== last);
+  const choices = others.length ? others : facts;
+  return choices[Math.floor(Math.random() * choices.length)];
 }
 
 // Runs in the active tab. Inserts `text` at the caret of the focused

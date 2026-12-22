@@ -14,9 +14,16 @@
     <div id="fact"></div>
     <div id="hint"></div>
     <div class="setting">
+      <details id="topics">
+        <summary>Topics <span id="topics-label"></span></summary>
+        <label><input id="topic-any" type="checkbox" /> Any topic</label>
+      </details>
+    </div>
+    <div class="setting">
       <label><input id="length-on" type="checkbox" /> Fact length</label>
       <span id="length-label"></span>
       <input id="length-step" type="range" min="0" step="1" aria-label="Fact length" disabled />
+      <div id="length-note" hidden>Few facts match, so nearby lengths are included.</div>
     </div>
     <script type="module" src="popup.js"></script>
   </body>
